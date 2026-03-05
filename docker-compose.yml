@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: medicare-db
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: medicare
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - medicare-network
+
+  backend:
+    build:
+      context: ./src/backend
+      dockerfile: Dockerfile
+    container_name: medicare-backend
+    ports:
+      - "5000:5000"
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/medicare
+      JWT_SECRET: medicare_secure_secret_2024
+      NODE_ENV: development
+      ML_SERVICE_URL: http://ml-service:5001
+    depends_on:
+      - mongodb
+    networks:
+      - medicare-network
+
+  ml-service:
+    build:
+      context: ./src/ml-service
+      dockerfile: Dockerfile
+    container_name: medicare-ml
+    ports:
+      - "5001:5001"
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/medicare
+    depends_on:
+      - mongodb
+    networks:
+      - medicare-network
+
+volumes:
+  mongo_data:
+
+networks:
+  medicare-network:
+    driver: bridge
